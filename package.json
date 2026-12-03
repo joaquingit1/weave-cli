@@ -2,7 +2,7 @@
   "name": "weave-coding-cli",
   "version": "0.6.3",
   "private": true,
-  "description": "A terminal coding agent with visible model routing and parallel investigations",
+  "description": "A terminal coding agent with per-task model routing",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",

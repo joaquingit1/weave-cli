@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Sandboxed commands can run tools installed anywhere and read files outside the workspace, so git and toolchains under Xcode or the home directory work. Private account data stays hidden, writes stay in the workspace, and network access stays off.
+- The README opens with the session screenshot and uses one tagline.
+
 ## 0.6.3
 
 - Added a dedicated GitHub release package and quick-start documentation.

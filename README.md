@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/screenshots/hero.png"><img src="docs/screenshots/hero.png" width="100%" alt="Weave CLI in Peach Light, showing the outlined W and the session composer"></a>
+  <a href="docs/screenshots/session.png"><img src="docs/screenshots/session.png" width="100%" alt="Peach Light session showing two routed subagents, the one-line pagination fix, and passing tests"></a>
 </p>
 
 ## Quick start
@@ -24,6 +24,8 @@ weave-cli login
 
 Run `weave-cli` from your project. Type `/` to find commands or press <kbd>Ctrl</kbd>+<kbd>P</kbd> to open the command palette. See the [usage guide](docs/usage.md) for self-hosted Router setup, model selection, and permissions.
 
+[![Weave CLI in Peach Light, showing the outlined W and the session composer](docs/screenshots/hero.png)](docs/screenshots/hero.png)
+
 ## How routing works
 
 The coordinator can hand off independent investigations and run up to eight subagents in parallel. [Weave Router](https://github.com/weave-os/router) selects a model for each subagent. The coordinator uses their findings to edit files and run checks, with shell commands requiring approval by default.
@@ -32,9 +34,7 @@ Open a subagent in the sidebar to see its model, file reads, and findings. Press
 
 ## Pagination demo
 
-In this live session, two subagents inspected the pagination function and its tests. The coordinator fixed the offset and ran `node --test`. Both tests passed.
-
-[![Peach Light session showing the one-line pagination fix, passing tests, and completed subagents](docs/screenshots/session.png)](docs/screenshots/session.png)
+The screenshot at the top comes from a live run of this example. Two subagents inspected the pagination function and its tests. The coordinator fixed the offset and ran `node --test`. Both tests passed.
 
 [Run the example](examples/pagination/README.md) · [Inspect a subagent transcript](docs/screenshots/subagent.png) · [See the approval prompt](docs/screenshots/approval.png)
 
