@@ -1,0 +1,55 @@
+{
+  "name": "weave-coding-cli",
+  "version": "0.6.3",
+  "private": true,
+  "description": "A terminal coding agent with visible model routing and parallel investigations",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joaquingit1/weave-cli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/joaquingit1/weave-cli/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "weave-cli": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "npm-shrinkwrap.json"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepack": "npm run build",
+    "verify": "node scripts/verify.mjs"
+  },
+  "bundleDependencies": [
+    "@anthropic-ai/sdk",
+    "ink",
+    "marked",
+    "react",
+    "string-width",
+    "wrap-ansi"
+  ],
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.16.0",
+    "ink": "8.0.0",
+    "marked": "18.4.0",
+    "react": "19.3.1",
+    "string-width": "8.3.0",
+    "wrap-ansi": "10.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "typescript": "5.9.3"
+  }
+}
