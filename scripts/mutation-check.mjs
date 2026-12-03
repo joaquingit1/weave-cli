@@ -28,7 +28,9 @@ cases.push(["interrupted turn recovery", "session.js", "if (stats.effects.length
   "cli.test.mjs", "a turn that loses its stream"]);
 if (process.platform === "darwin") {
   cases.push(["native sandbox by default", "workspace.js", "const scratch = unrestricted ? undefined", "const scratch = true ? undefined",
-    "protocol.test.mjs", "default macOS command"]);
+    "protocol.test.mjs", "default command sandbox"]);
+  cases.push(["sandbox private paths", "sandbox.js", "(deny file-read* file-write* ${denies})", "",
+    "protocol.test.mjs", "default command sandbox"]);
 }
 const temp = mkdtempSync(join(tmpdir(), "weave-mutants-"));
 try {

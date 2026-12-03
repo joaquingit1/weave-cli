@@ -300,20 +300,23 @@ export async function runCommand(
   signal.throwIfAborted();
   const scratch = unrestricted ? undefined : await realpath(await mkdtemp(join(tmpdir(), "weave-command-")));
   try {
-    const launch = scratch ? await sandboxedCommand(await realpath(root), scratch, command, args, readOnlyWorkspace) : { bin: command, args };
-    return await captureCommand(root, launch.bin, launch.args, signal, scratch, onOutput);
+    const launch = scratch ? await sandboxedCommand(await realpath(root), scratch, command, args, readOnlyWorkspace) : { bin: command, args, env: {} };
+    return await captureCommand(root, launch.bin, launch.args, signal, launch.env, onOutput);
   } finally {
     if (scratch) await rm(scratch, { force: true, recursive: true });
   }
 }
 
 async function captureCommand(
-  root: string, command: string, args: string[], signal: AbortSignal, scratch?: string, onOutput?: (chunk: string) => void,
+  root: string, command: string, args: string[], signal: AbortSignal, overrides: Record<string, string>, onOutput?: (chunk: string) => void,
 ): Promise<{ output: string; success: boolean }> {
   signal.throwIfAborted();
+  // Toolchain locations are passed through so shims resolve the same installs as the user's shell.
+  // Credentials and other variables stay out of commands.
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) =>
-    /^(PATH|HOME|USER|LOGNAME|LANG|LC_[A-Z_]+|TERM|NO_COLOR|TMPDIR|TEMP|TMP|SYSTEMROOT|WINDIR|USERPROFILE|PATHEXT|CI)$/i.test(name)));
-  if (scratch) Object.assign(env, { HOME: scratch, USERPROFILE: scratch, TMPDIR: scratch, TMP: scratch, TEMP: scratch });
+    /^(PATH|HOME|USER|LOGNAME|LANG|LC_[A-Z_]+|TERM|NO_COLOR|TMPDIR|TEMP|TMP|SYSTEMROOT|WINDIR|USERPROFILE|PATHEXT|CI)$/i.test(name)
+    || /^(DEVELOPER_DIR|SDKROOT|JAVA_HOME|GOPATH|GOROOT|CARGO_HOME|RUSTUP_HOME|PYENV_ROOT|VIRTUAL_ENV|CONDA_PREFIX|NVM_DIR|VOLTA_HOME|BUN_INSTALL|PNPM_HOME)$/.test(name)));
+  Object.assign(env, overrides);
   return new Promise((resolveResult, reject) => {
     const group = process.platform !== "win32";
     const child = spawn(command, args, { cwd: root, env, detached: group, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });

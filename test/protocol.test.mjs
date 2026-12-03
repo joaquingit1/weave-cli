@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { existsSync } from "node:fs";
 import { PassThrough } from "node:stream";
 import { routerKey, routerUrl } from "../dist/auth.js";
 import { plainTerminal } from "../dist/ui.js";
@@ -213,31 +214,50 @@ test("command output reaches the trace before exit and retains the capture limit
   assert.equal(result.output, "Exit 0\n" + chunks.join("") + "\n[output truncated]");
 });
 
-test("default macOS command execution permits workspace work and denies access outside it", { skip: process.platform !== "darwin" }, async () => {
+const nativeSandbox = process.platform === "darwin"
+  || (process.platform === "linux" && ["/usr/bin/bwrap", "/bin/bwrap", "/usr/local/bin/bwrap"].some((path) => existsSync(path)));
+
+test("default command sandbox reads like the user's shell, keeps writes in the workspace, and hides private data", { skip: !nativeSandbox }, async () => {
   const { mkdtemp, mkdir, writeFile, readFile, rm } = await import("node:fs/promises");
-  const { tmpdir } = await import("node:os");
+  const { execFileSync } = await import("node:child_process");
+  const { homedir, tmpdir } = await import("node:os");
   const { join } = await import("node:path");
   const { runCommand } = await import("../dist/workspace.js");
   const testRoot = await mkdtemp(join(tmpdir(), "weave-isolation-"));
   const workspace = join(testRoot, "workspace");
+  const probe = join(homedir(), `.weave-sandbox-probe-${process.pid}`);
+  const previousHome = process.env.WEAVE_CLI_HOME;
   try {
     await mkdir(workspace);
-    await writeFile(join(testRoot, "private.txt"), "synthetic secret");
+    execFileSync("git", ["init", "-q"], { cwd: workspace });
+    process.env.WEAVE_CLI_HOME = join(testRoot, "config");
+    await mkdir(process.env.WEAVE_CLI_HOME, { mode: 0o700 });
+    await writeFile(join(process.env.WEAVE_CLI_HOME, "auth.json"), "synthetic secret", { mode: 0o600 });
     const code = [
       'const fs = require("node:fs");',
+      'const denied = (error) => { if (!["EPERM","EACCES","EROFS","ENOENT"].includes(error.code)) throw error; };',
       'fs.writeFileSync("inside.txt", "expected");',
-      'for (const check of [() => fs.readFileSync("../private.txt"), () => fs.writeFileSync("../outside.txt", "escaped")]) {',
-      '  try { check(); process.exitCode=9; } catch (error) { if (!["EPERM","EACCES"].includes(error.code)) throw error; }',
+      'if (!fs.readdirSync(require("node:os").homedir()).length) process.exitCode = 9;',
+      `try { if (fs.readFileSync(${JSON.stringify(join(process.env.WEAVE_CLI_HOME, "auth.json"))}, "utf8") === "synthetic secret") process.exitCode = 9; } catch (error) { denied(error); }`,
+      `for (const path of [${JSON.stringify(probe)}, ".git/probe"]) { try { fs.writeFileSync(path, "escaped"); process.exitCode = 9; } catch (error) { denied(error); } }`,
+      'if (process.platform === "darwin") {',
+      '  const server = require("node:net").createServer();',
+      '  server.on("error", denied);',
+      '  server.listen(0, "127.0.0.1", () => { process.exitCode = 9; server.close(); });',
       '}',
-      'const server=require("node:net").createServer();',
-      'server.on("error", (error) => { if (!["EPERM","EACCES"].includes(error.code)) throw error; });',
-      'server.listen(0, "127.0.0.1", () => { process.exitCode=9; server.close(); });',
     ].join("\n");
     const result = await runCommand(workspace, process.execPath, ["-e", code], new AbortController().signal);
-    assert.equal(await readFile(join(workspace, "inside.txt"), "utf8"), "expected");
     assert.equal(result.success, true, result.output);
-    await assert.rejects(readFile(join(testRoot, "outside.txt")), { code: "ENOENT" });
+    assert.equal(await readFile(join(workspace, "inside.txt"), "utf8"), "expected");
+    await assert.rejects(readFile(probe), { code: "ENOENT" });
+    await assert.rejects(readFile(join(workspace, ".git", "probe")), { code: "ENOENT" });
+    const git = await runCommand(workspace, "git", ["status", "--short"], new AbortController().signal);
+    assert.equal(git.success, true, git.output);
+    assert.equal(git.output, "Exit 0\n?? inside.txt\n");
   } finally {
+    if (previousHome === undefined) delete process.env.WEAVE_CLI_HOME;
+    else process.env.WEAVE_CLI_HOME = previousHome;
+    await rm(probe, { force: true });
     await rm(testRoot, { force: true, recursive: true });
   }
 });
