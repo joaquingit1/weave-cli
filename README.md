@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/screenshots/welcome.png"><img src="docs/screenshots/welcome.png" width="100%" alt="Weave CLI in Peach Light, showing the outlined W and the session composer"></a>
+  <a href="docs/screenshots/hero.png"><img src="docs/screenshots/hero.png" width="100%" alt="Weave CLI in Peach Light, showing the outlined W and the session composer"></a>
 </p>
 
 ## Quick start
